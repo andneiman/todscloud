@@ -1,0 +1,30 @@
+# Runs the Cloud tests on Postgres for every push and pull request.
+name: Test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: t
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --silent
+      - name: Tests on Postgres
+        run: |
+          rm -f /tmp/seed.json
+          TODS_LOCAL_FILE=/tmp/seed.json node test/sync.test.mjs seed
+          TODS_LOCAL_FILE=/tmp/seed.json DATABASE_URL="postgres://postgres:postgres@localhost:5432/t" node test/sync.test.mjs run
