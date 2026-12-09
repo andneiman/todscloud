@@ -1,22 +1,23 @@
 # Tods Cloud
 
-The Cloud for [Tods](https://tods.to), a minimalist, calm to-do app for iPhone and Mac in the style of native Apple apps.
+**[Tods](https://tods.to)** is a to-do list for you and your AI. Fast. Clear. Free. For iOS and macOS.
 
-Tods works on its own, with your tasks kept on your device. Add your own Cloud to sync your iPhone and Mac and to let Claude or ChatGPT read and edit your tasks. The Cloud is a few small Vercel Functions that you run in your own Vercel account, so your tasks stay with you.
+Pick tasks for the day and star the important ones, add subtasks and notes, group tasks your way, and sync with your Mac. Connect Tods to ChatGPT, Claude or any AI assistant, then ask in plain words: it can add and move tasks, break them into subtasks, or take a task and do it.
 
-## Set it up
+**Tods Cloud** is this repository. Tods syncs your iPhone and Mac through your own Cloud, which runs in your free Vercel account. Nobody else sees your tasks. The same Cloud connects your AI assistant.
 
-The easiest way is the guided setup at **[tods.to/setup](https://tods.to/setup)**. It makes your two keys in the browser, deploys this repository to your Vercel account with one button, and gives you a link that connects the app.
+## Connect your own Cloud in 3 minutes
 
-To do it by hand:
+The easiest way is the guided setup at **[tods.to/setup](https://tods.to/setup)**. Just follow the steps:
 
-1. Deploy this repository to Vercel:
+1. **Create two keys.** The app key connects Tods (`APP_TOKEN`), the AI key connects your assistant (`MCP_TOKEN`). The setup page can generate them in your browser; save both somewhere safe, like your password manager.
+2. **Create your Cloud.** Press the button and sign in to Vercel with GitHub. When Vercel asks for `APP_TOKEN` and `MCP_TOKEN`, paste your app key and AI key. Then press Deploy and wait about a minute.
 
    [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandneiman%2Ftodscloud&project-name=tods-server&repository-name=tods-server&env=APP_TOKEN%2CMCP_TOKEN&envDescription=Paste%20the%20app%20key%20and%20the%20AI%20key%20from%20tods.to%2Fsetup.&envLink=https%3A%2F%2Ftods.to%2Fsetup&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D)
 
-2. Set two long random keys as environment variables: `APP_TOKEN` (for the app and task links) and `MCP_TOKEN` (for AI assistants).
-3. Connect the app: open a link like `tods://setup?url=<your Cloud address>&token=<APP_TOKEN>` on the device, or paste it into Settings → Connection Code.
-4. For Claude or ChatGPT, add a connector with the address `https://<your Cloud address>/api/mcp/<MCP_TOKEN>`.
+3. **Copy your Cloud address.** On Vercel's "Congratulations" page, open your project and copy its domain. It ends in `.vercel.app`.
+4. **Connect Tods on iPhone and Mac.** Open `tods://setup?url=<your Cloud address>&token=<app key>` on the device, or paste it into Tods → Settings → Connection Code. tods.to/setup builds this link for you.
+5. **Connect your AI assistant.** Add `https://<your Cloud address>/api/mcp/<AI key>` as a custom connector. Claude: Settings → Connectors → Add custom connector. ChatGPT: open chatgpt.com in your browser, not the Mac app, go to Settings → Apps & Connectors and create a connector.
 
 ## Storage
 
