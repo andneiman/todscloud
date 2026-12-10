@@ -1,15 +1,16 @@
 // GET /api/share/<taskId>?k=<key>  ->  the task as plain text, for an AI agent (ChatGPT, Claude…) to read.
-// The key is an HMAC of the task id with the app token, so a link opens exactly one task and nothing else.
+// The key is an HMAC of the task id with the app key, so a link opens exactly one task and nothing else.
 // Always live: the agent sees the task as it is now (title, list, subtasks, note).
 import { createHmac } from 'node:crypto';
 import { mutate } from '../../lib/store.js';
 import { tokenOk } from '../../lib/auth.js';
+import { getKeys } from '../../lib/keys.js';
 
 export const shareKey = (id, secret) => createHmac('sha256', String(secret)).update(String(id)).digest('hex').slice(0, 24);
 
 export default async function handler(req, res) {
   const id = String(req.query.id || '');
-  const secret = process.env.APP_TOKEN;
+  const secret = (await getKeys())?.app;
   if (!id || !secret || !tokenOk(String(req.query.k || ''), shareKey(id, secret))) {
     return res.status(404).send('Not found');
   }

@@ -39,6 +39,8 @@ jobs:
           rm -f /tmp/seed.json
           TODS_LOCAL_FILE=/tmp/seed.json node test/sync.test.mjs seed
           TODS_LOCAL_FILE=/tmp/seed.json DATABASE_URL="postgres://postgres:postgres@localhost:5432/t" node test/sync.test.mjs run
+          node test/claim.test.mjs
+          DATABASE_URL="postgres://postgres:postgres@localhost:5432/t" node test/claim.test.mjs
       - name: Package and publish
         env:
           GH_TOKEN: ${{ github.token }}

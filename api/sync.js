@@ -3,6 +3,7 @@
 // Records merge per field (see lib/store.js), so two devices editing the same task don't clobber each other.
 import { mutate, setRecord, mergeRecords, sameContent } from '../lib/store.js';
 import { tokenOk } from '../lib/auth.js';
+import { getKeys } from '../lib/keys.js';
 import { seedDemoIfEmpty } from '../lib/demo.js';
 
 const KINDS = new Set(['group', 'list', 'task', 'step']);
@@ -10,7 +11,8 @@ const KINDS = new Set(['group', 'list', 'task', 'step']);
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const bearer = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  if (!tokenOk(bearer, process.env.APP_TOKEN)) return res.status(401).json({ error: 'unauthorized' });
+  const keys = await getKeys();
+  if (!tokenOk(bearer, keys?.app)) return res.status(401).json({ error: 'unauthorized' });
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const incoming = (Array.isArray(body.changes) ? body.changes : [])
@@ -43,8 +45,8 @@ export default async function handler(req, res) {
     return { epoch: state.epoch, cursor: state.seq, now: Date.now(), changes };
   }, { epoch: body.epoch, cursor: body.cursor, ids: incoming.map((c) => c.id) });
 
-  // The AI assistant (MCP) link, so the app can show it in Settings. Only the app (with APP_TOKEN) gets it.
-  if (process.env.MCP_TOKEN) out.mcp = `api/mcp/${process.env.MCP_TOKEN}`;
+  // The AI assistant (MCP) link, so the app can show it in Settings. Only the app (with the app key) gets it.
+  if (keys.mcp) out.mcp = `api/mcp/${keys.mcp}`;
   res.setHeader('Cache-Control', 'no-store');
   return res.status(200).json(out);
 }

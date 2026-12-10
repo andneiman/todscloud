@@ -8,16 +8,23 @@ Pick tasks for the day and star the important ones, add subtasks and notes, grou
 
 ## Connect your own Cloud in 3 minutes
 
-The easiest way is the guided setup at **[tods.to/setup](https://tods.to/setup)**. Just follow the steps:
+The easiest way is the guided setup at **[tods.to/setup](https://tods.to/setup)**. It works on iPhone and on a computer, and there are no keys to create or copy:
 
-1. **Create two keys.** The app key connects Tods (`APP_TOKEN`), the AI key connects your assistant (`MCP_TOKEN`). The setup page can generate them in your browser; save both somewhere safe, like your password manager.
-2. **Create your Cloud.** Press the button and sign in to Vercel with GitHub. When Vercel asks for `APP_TOKEN` and `MCP_TOKEN`, paste your app key and AI key. Then press Deploy and wait about a minute.
+1. **Create your Cloud.** Press the button, sign in to Vercel with GitHub, press Deploy and wait about a minute.
 
-   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandneiman%2Ftodscloud&project-name=tods-server&repository-name=tods-server&env=APP_TOKEN%2CMCP_TOKEN&envDescription=Paste%20the%20app%20key%20and%20the%20AI%20key%20from%20tods.to%2Fsetup.&envLink=https%3A%2F%2Ftods.to%2Fsetup&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D)
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fandneiman%2Ftodscloud&project-name=tods-server&repository-name=tods-server&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D)
 
-3. **Copy your Cloud address.** On Vercel's "Congratulations" page, open your project and copy its domain. It ends in `.vercel.app`.
-4. **Connect Tods on iPhone and Mac.** Open `tods://setup?url=<your Cloud address>&token=<app key>` on the device, or paste it into Tods → Settings → Connection Code. tods.to/setup builds this link for you.
-5. **Connect your AI assistant.** Add `https://<your Cloud address>/api/mcp/<AI key>` as a custom connector. Claude: Settings → Connectors → Add custom connector. ChatGPT: open chatgpt.com in your browser, not the Mac app, go to Settings → Apps & Connectors and create a connector.
+2. **Paste your Cloud address** into tods.to/setup. On Vercel's "Congratulations" page, open your project and copy its domain. It ends in `.vercel.app`.
+3. **Open Tods.** The setup page makes your Cloud yours, and your Cloud creates its own keys. Then press Open in Tods and the app connects.
+4. **Connect your AI assistant.** Copy the connector link at the end of the setup, or later in Tods → Settings. Claude: Settings → Connectors → Add custom connector. ChatGPT: open chatgpt.com in your browser, not the Mac app, go to Settings → Apps & Connectors and create a connector.
+
+To connect another device, share the connection link from Tods → Settings on a device that is already connected.
+
+### How the keys work
+
+A Cloud has two secret keys: the **app key**, which the app uses to sync and which signs task links, and the **AI key**, the secret part of the connector address `/api/mcp/<AI key>`. A new Cloud has no keys and refuses everything until it is claimed. The setup page makes a random one-time code in your browser and sends it to `POST /api/claim`. The first code wins: the Cloud creates both keys, stores them next to your tasks, and returns the connection link to that code only. The same code can get the link again later; any other code is refused. So you never see or store the keys yourself.
+
+If you set `APP_TOKEN` and `MCP_TOKEN` in the Vercel project settings, they take priority over the stored keys. Clouds set up before version 1.1 work this way and keep working unchanged. It is also how you replace the keys if you ever need to.
 
 ## Storage
 
@@ -28,8 +35,8 @@ The easiest way is the guided setup at **[tods.to/setup](https://tods.to/setup)*
 
 | Variable | Needed | What it does |
 | --- | --- | --- |
-| `APP_TOKEN` | yes | Key the app uses to sync, and the key inside task links. |
-| `MCP_TOKEN` | yes | Secret part of the AI connector address. |
+| `APP_TOKEN` | no | App key. Overrides the key the Cloud created for itself. |
+| `MCP_TOKEN` | no | AI key. Overrides the key the Cloud created for itself. |
 | `DATABASE_URL` / `POSTGRES_URL` | no | Postgres connection. |
 | `BLOB_READ_WRITE_TOKEN` | no | Vercel Blob store, used when there is no Postgres. |
 | `DEMO_SEED` | no | `1` fills an empty Cloud with sample tasks (used for the App Review demo). |
@@ -38,10 +45,11 @@ The easiest way is the guided setup at **[tods.to/setup](https://tods.to/setup)*
 
 | Path | For |
 | --- | --- |
-| `POST /api/sync` | The app. Needs `APP_TOKEN`. |
-| `/api/mcp/<MCP_TOKEN>` | The MCP connector for Claude, ChatGPT and other assistants. |
+| `POST /api/claim` | tods.to/setup, once, right after deploy. |
+| `POST /api/sync` | The app. Needs the app key. |
+| `/api/mcp/<AI key>` | The MCP connector for Claude, ChatGPT and other assistants. |
 | `/api/share/<id>` | Read-only task links. |
-| `/api/version` | Public: the Cloud's version and the oldest app build it supports. |
+| `/api/version` | Public: the Cloud's version, the oldest app build it supports, and whether it is claimed. |
 
 ## How sync works
 
@@ -54,6 +62,8 @@ The easiest way is the guided setup at **[tods.to/setup](https://tods.to/setup)*
 
 ```sh
 npm ci
+# claiming a new Cloud (on a local file; add DATABASE_URL to run it on Postgres)
+node test/claim.test.mjs
 # tests on Postgres (seed from a local file first, then run against the database)
 TODS_LOCAL_FILE=/tmp/seed.json node test/sync.test.mjs seed
 TODS_LOCAL_FILE=/tmp/seed.json DATABASE_URL=postgres://... node test/sync.test.mjs run
