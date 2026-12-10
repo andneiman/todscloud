@@ -1,7 +1,9 @@
-// Minimal stateless MCP server (Streamable HTTP, JSON responses). URL: /api/mcp/<MCP_TOKEN>
+// Minimal stateless MCP server (Streamable HTTP, JSON responses). URL: /api/mcp/<AI key> (see lib/keys.js)
 import { mutate } from '../../lib/store.js';
 import { tokenOk } from '../../lib/auth.js';
 import { tools } from '../../lib/tools.js';
+import { getKeys } from '../../lib/keys.js';
+import { SERVER_VERSION } from '../../lib/version.js';
 
 // Read-only tools: ChatGPT runs these without asking for confirmation.
 const READ_ONLY = new Set(['get_overview', 'list_tasks', 'search_tasks', 'task_history']);
@@ -21,7 +23,7 @@ async function rpc(msg) {
       return ok({
         protocolVersion: VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : VERSIONS[1],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'tods', title: 'Tods', version: '1.0.0' },
+        serverInfo: { name: 'tods', title: 'Tods', version: SERVER_VERSION },
         instructions: INSTRUCTIONS,
       });
     case 'ping':
@@ -52,7 +54,7 @@ async function rpc(msg) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (!tokenOk(req.query.token, process.env.MCP_TOKEN)) return res.status(404).json({ error: 'not found' });
+  if (!tokenOk(req.query.token, (await getKeys())?.mcp)) return res.status(404).json({ error: 'not found' });
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'POST only' }); }
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
